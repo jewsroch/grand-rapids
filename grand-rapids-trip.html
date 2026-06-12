@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a1520">
+<title>Grand Rapids Trip · Jun 13–15</title>
+<style>
+  :root {
+    --bg:#0a1520;--surface:#111f2e;--card:#162232;--border:#1e3548;
+    --teal:#2a9d8f;--sun:#f4a261;--rain:#4a90c4;
+    --green:#2db36e;--green-dim:#1a6b42;--amber:#e9c46a;--red:#e76f51;
+    --text:#d4e8f4;--muted:#6a8fa8;--maps:#4285f4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{font-size:16px}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;overflow-x:hidden}
+
+  .hero{background:linear-gradient(160deg,#0d2035 0%,#0a1520 60%);padding:20px 16px 14px;border-bottom:1px solid var(--border)}
+  .hero-eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);font-weight:600;margin-bottom:6px}
+  .hero-title{font-size:26px;font-weight:800;line-height:1.1;color:#fff;margin-bottom:4px}
+  .hero-sub{font-size:12px;color:var(--muted);line-height:1.5}
+
+  .wx-bar{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:var(--surface);border-bottom:1px solid var(--border);scrollbar-width:none}
+  .wx-bar::-webkit-scrollbar{display:none}
+  .wx-pill{flex:0 0 auto;border-radius:10px;padding:8px 12px;font-size:11px;white-space:nowrap;border:1px solid transparent}
+  .wx-pill.sun{background:#1f2a10;border-color:#4a7a20;color:#a8d060}
+  .wx-pill.rain{background:#101e2e;border-color:#2a5a8a;color:#70a8d8}
+  .wx-pill strong{display:block;font-size:12px;color:#fff;margin-bottom:2px}
+
+  .notice{margin:10px 16px 0;border-radius:12px;padding:11px 14px;display:flex;gap:10px;align-items:flex-start;font-size:12px;line-height:1.5}
+  .notice.warn{background:#1a100a;border:1px solid var(--amber);color:#c09050}
+  .notice.info{background:#0d1a28;border:1px solid var(--rain);color:#70a8d8}
+  .notice.good{background:#0d1e14;border:1px solid #2a6a3a;color:#5ab870}
+  .notice-icon{font-size:16px;flex-shrink:0}
+  .notice strong{display:block;font-size:13px;margin-bottom:2px}
+  .notice.warn strong{color:var(--amber)}
+  .notice.info strong{color:var(--rain)}
+  .notice.good strong{color:#6adb8a}
+
+  .tabs{display:flex;padding:14px 16px 0;gap:8px;position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border)}
+  .tab{flex:1;padding:10px 4px 12px;text-align:center;border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted);font-size:11px;font-weight:600;transition:all .15s}
+  .tab .tab-day{font-size:14px;font-weight:800;color:var(--text);margin-bottom:2px}
+  .tab .tab-wx{font-size:16px;margin-bottom:1px}
+  .tab.active{border-bottom-color:var(--teal);color:var(--teal)}
+  .tab.active .tab-day{color:#fff}
+
+  .content{padding:14px 16px 32px}
+  .day-panel{display:none}
+  .day-panel.active{display:block}
+
+  .route-link{display:flex;align-items:center;gap:8px;background:#0d1e30;border:1px solid var(--maps);border-radius:10px;padding:10px 14px;margin-bottom:12px;text-decoration:none;color:var(--maps);font-size:12px;font-weight:600}
+
+  .stop{background:var(--card);border-radius:14px;margin-bottom:10px;overflow:hidden;border:1px solid var(--border)}
+  .stop-header{display:flex;align-items:flex-start;gap:12px;padding:14px;cursor:pointer;user-select:none}
+  .stop-time{font-size:10px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.5px;min-width:48px;padding-top:2px;flex-shrink:0;text-align:right;line-height:1.4}
+  .stop-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .stop-title-wrap{flex:1;min-width:0}
+  .stop-title{font-size:14px;font-weight:700;color:#fff;line-height:1.3}
+  .stop-subtitle{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .stop-chevron{font-size:11px;color:var(--muted);flex-shrink:0;margin-top:4px;transition:transform .2s}
+  .stop.open .stop-chevron{transform:rotate(180deg)}
+  .stop-body{display:none;padding:0 14px 14px}
+  .stop.open .stop-body{display:block}
+  .stop-desc{font-size:12.5px;color:#8ab8cc;line-height:1.65;margin-bottom:10px;padding-left:48px}
+  .stop-meta{background:var(--surface);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:5px}
+  .meta-row{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;color:var(--muted);line-height:1.4}
+  .meta-row .icon{font-size:13px;flex-shrink:0;margin-top:1px}
+  .meta-row a{color:var(--maps);text-decoration:none}
+  .meta-row strong{color:var(--amber)}
+  .stop-actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+  .btn{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:7px 12px;font-size:11px;font-weight:600;text-decoration:none;border:none;cursor:pointer;white-space:nowrap}
+  .btn-maps{background:var(--maps);color:#fff}
+  .btn-call{background:var(--green-dim);color:#a0f0c0;border:1px solid var(--green)}
+  .btn-web{background:#1a2030;color:var(--muted);border:1px solid var(--border)}
+  .btn-book{background:var(--red);color:#fff}
+
+  .charging{border-radius:10px;padding:10px 12px;margin-top:8px}
+  .charging.onsite{background:#0d2018;border:1px solid #2d7a4a}
+  .charging.nearby{background:#0a1e14;border:1px solid #1a5030}
+  .charging-header{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .charging-label{font-size:10px;font-weight:700;color:var(--green);letter-spacing:1px;text-transform:uppercase}
+  .charging-text{font-size:11.5px;color:#5ab870;line-height:1.5}
+  .charging-tags{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+  .charging-tag{background:#1a3a22;color:var(--green);border-radius:4px;padding:2px 7px;font-size:10px;font-weight:600}
+  .charging-tip{font-size:11px;color:#4ab060;font-style:italic;margin-top:5px;border-top:1px solid #1a3a22;padding-top:5px}
+
+  .admission{background:#0d1e14;border:1px solid #1a4a28;border-radius:8px;padding:7px 10px;margin-top:6px;font-size:11.5px;color:var(--green)}
+
+  .tips{background:#1a150a;border:1px solid #4a3a18;border-radius:12px;margin-top:8px;overflow:hidden}
+  .tips-row{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid #2a2010}
+  .tips-row:last-child{border-bottom:none}
+  .tip-label{font-size:10px;font-weight:700;color:var(--amber);letter-spacing:.5px;min-width:72px;flex-shrink:0;padding-top:1px}
+  .tip-text{font-size:11.5px;color:#b09060;line-height:1.5}
+
+  .section-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600;margin:18px 0 8px}
+
+  .charge-table{background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+  .charge-row{display:flex;border-bottom:1px solid var(--border)}
+  .charge-row:last-child{border-bottom:none}
+  .charge-row.hdr{background:#162535}
+  .c-when{padding:9px 10px;font-size:11px;font-weight:700;color:var(--teal);min-width:88px;flex-shrink:0;border-right:1px solid var(--border);line-height:1.4}
+  .c-where{padding:9px 10px;font-size:11px;color:var(--muted);flex:1;border-right:1px solid var(--border);line-height:1.4}
+  .c-spd{padding:9px 10px;font-size:10px;color:var(--green);min-width:78px;flex-shrink:0;font-weight:600;line-height:1.4}
+  .charge-row.hdr .c-when,.charge-row.hdr .c-where,.charge-row.hdr .c-spd{color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase}
+
+  .checklist{background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+  .check-item{display:flex;gap:12px;padding:11px 14px;border-bottom:1px solid var(--border);align-items:flex-start}
+  .check-item:last-child{border-bottom:none}
+  .check-box{width:20px;height:20px;border:2px solid var(--teal);border-radius:5px;flex-shrink:0;margin-top:1px;cursor:pointer;transition:background .15s}
+  .check-box.done{background:var(--teal)}
+  .check-main{flex:1}
+  .check-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+  .check-detail{font-size:11px;color:var(--muted);line-height:1.5}
+  .check-link{color:var(--maps);text-decoration:none}
+  .check-warn{color:var(--amber)!important}
+
+  .ic-gardens{background:#0d2214}
+  .ic-activity{background:#0d1e38}
+  .ic-food{background:#2a1a08}
+  .ic-lego{background:#1a1a08}
+  .ic-hotel{background:#0d2a2a}
+  .ic-drive{background:#1a1a1a}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-eyebrow">Family Trip Guide</div>
+  <div class="hero-title">Grand Rapids</div>
+  <div class="hero-sub">June 13–15, 2026 · SpringHill Suites West, Grandville · Ford Mach-E</div>
+</div>
+
+<div class="wx-bar">
+  <div class="wx-pill sun"><strong>Fri Jun 13</strong>☀️ 85°F · 4% rain · Sunny</div>
+  <div class="wx-pill rain"><strong>Sat Jun 14</strong>🌧 68°F · 56% rain AM · Clears PM</div>
+  <div class="wx-pill sun"><strong>Sun Jun 15</strong>☀️ 74°F · 6% rain · Sunny</div>
+</div>
+
+<div class="notice warn" style="margin-top:10px">
+  <div class="notice-icon">⚠️</div>
+  <div><strong>Lantern Festival cancelled · Zoo closes 1pm today</strong>Updated plan: Meijer Gardens today, Zoo on Saturday afternoon once rain clears.</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchDay('fri',this)">
+    <div class="tab-wx">☀️</div><div class="tab-day">FRI</div>Jun 13
+  </button>
+  <button class="tab" onclick="switchDay('sat',this)">
+    <div class="tab-wx">🌧️</div><div class="tab-day">SAT</div>Jun 14
+  </button>
+  <button class="tab" onclick="switchDay('sun',this)">
+    <div class="tab-wx">☀️</div><div class="tab-day">SUN</div>Jun 15
+  </button>
+  <button class="tab" onclick="switchDay('charge',this)">
+    <div class="tab-wx">⚡</div><div class="tab-day">EV</div>Charging
+  </button>
+</div>
+
+<div class="content">
+
+<!-- ══════ FRIDAY ══════ -->
+<div class="day-panel active" id="day-fri">
+
+  <div class="notice good" style="margin:0 0 12px">
+    <div class="notice-icon">🌿</div>
+    <div><strong>Perfect day for Meijer Gardens</strong>85°F and sunny — ideal for the outdoor sculpture park. Chihuly glass exhibit is running now through November. Open until 5pm.</div>
+  </div>
+
+  <a class="route-link" href="https://www.google.com/maps/dir/Traverse+City+MI/1000+E+Beltline+Ave+NE+Grand+Rapids+MI/3901+Chicago+Dr+SW+Grandville+MI/4274+Parkway+Pl+Grandville+MI/53+Commerce+Ave+SW+Grand+Rapids+MI" target="_blank">
+    <span>🗺️</span> Friday route: TC → Meijer Gardens → Bricks → Hotel → Stella's
+  </a>
+
+  <!-- Meijer Gardens -->
+  <div class="stop open" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">Arrive<br>~noon</div>
+      <div class="stop-icon ic-gardens">🌿</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Frederik Meijer Gardens</div>
+        <div class="stop-subtitle">First stop · Open until 5pm · Chihuly exhibit</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">Drive straight from TC — perfect first stop on a sunny 85°F day. 158 acres of world-class sculpture, tropical conservatory, and the Lena Meijer Children's Garden. Bonus: CHIHULY at Meijer Gardens runs May 2–Nov 1, 2026 — monumental glass sculptures throughout the outdoor gardens. Plan 2.5–3 hrs. CASHLESS venue.</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>1000 E Beltline Ave NE, Grand Rapids, MI 49525</div>
+        <div class="meta-row"><span class="icon">🕐</span>Mon–Sat 9am–5pm · Tue until 9pm · Sun 11am–5pm</div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6169571580">(616) 957-1580</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://meijergardens.org" target="_blank">meijergardens.org</a></div>
+      </div>
+      <div class="admission">🎟 Adults $22 · Kids 3–13: $11 · Under 3: Free · Buy tickets online · CASHLESS — no cash on site</div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=1000+E+Beltline+Ave+NE+Grand+Rapids+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6169571580">📞 Call</a>
+        <a class="btn btn-book" href="https://meijergardens.org" target="_blank">Buy Tickets</a>
+      </div>
+      <div class="charging nearby">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">8 min Drive</span></div>
+        <div class="charging-text">ChargePoint DC Fast 400kW · 2525 28th St SE · Rated 4.8⭐ · Best fast charger after a long drive</div>
+        <div class="charging-tags"><span class="charging-tag">DC Fast 400kW</span><span class="charging-tag">CCS</span></div>
+        <div class="charging-tip">💡 Great first charge stop after driving from TC — 30 min = ~100 miles</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bricks & Minifigs -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~3:30pm</div>
+      <div class="stop-icon ic-lego">🧱</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Bricks & Minifigs</div>
+        <div class="stop-subtitle">Grandville · 5 min from hotel · Closed Sunday</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">Buy, sell, trade LEGO — new and retired sets, minifigs, bulk bricks. On the way back from Meijer Gardens toward the hotel. Today or Saturday only — closed Sunday.</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>3901 Chicago Dr SW, Grandville, MI 49418</div>
+        <div class="meta-row"><span class="icon">🕐</span>Mon–Sat 10am–8pm · <strong>CLOSED SUNDAY</strong></div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6163438111">(616) 343-8111</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://bricksandminifigs.com/grandville-mi" target="_blank">bricksandminifigs.com/grandville-mi</a></div>
+      </div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=3901+Chicago+Dr+SW+Grandville+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6163438111">📞 Call</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Check In -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~4:30pm</div>
+      <div class="stop-icon ic-hotel">🏨</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Check In</div>
+        <div class="stop-subtitle">SpringHill Suites West · Grandville</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">Check in, plug in the Mach-E, and let the kids hit the pool before dinner. Free breakfast included daily.</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>4274 Parkway Pl, Grandville, MI 49418</div>
+        <div class="meta-row"><span class="icon">🕐</span>Check-in 3pm · Request early if needed</div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6166494733">(616) 649-4733</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://marriott.com" target="_blank">marriott.com</a></div>
+      </div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=4274+Parkway+Pl+Grandville+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6166494733">📞 Call</a>
+      </div>
+      <div class="charging onsite">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">Charging Onsite</span></div>
+        <div class="charging-text">EV charger at hotel — plug in on arrival, good overnight top-up</div>
+        <div class="charging-tags"><span class="charging-tag">L2</span><span class="charging-tag">Onsite</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stella's -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~6:30pm</div>
+      <div class="stop-icon ic-food">🍔</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Stella's Lounge</div>
+        <div class="stop-subtitle">Dinner + retro arcade · Minors until 9pm</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">GQ's best burger in America (2012). Giant stuffed burgers, 250+ whiskeys, retro arcade — Pac-Man, Donkey Kong, NBA JAM, pinball machines (Led Zeppelin, Stranger Things). Games 25¢. Arrive by 6:30pm; minors must leave by 9pm.</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>53 Commerce Ave SW, Grand Rapids, MI 49503</div>
+        <div class="meta-row"><span class="icon">🕐</span>Fri–Sat noon–1am · Sun noon–midnight · Mon–Tue 4pm–midnight</div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6167424444">(616) 742-4444</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://stellaslounge.com" target="_blank">stellaslounge.com</a></div>
+      </div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=53+Commerce+Ave+SW+Grand+Rapids+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6167424444">📞 Call</a>
+      </div>
+      <div class="charging nearby">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">Across the Street</span></div>
+        <div class="charging-text">ChargePoint CCS · 10 Commerce Ave SW — directly across from Stella's</div>
+        <div class="charging-tags"><span class="charging-tag">L2</span><span class="charging-tag">ChargePoint CCS</span></div>
+        <div class="charging-tip">💡 Park, plug in, eat + arcade — ~2 hrs of charge</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tips">
+    <div class="tips-row"><div class="tip-label">MEIJER</div><div class="tip-text">Buy tickets at meijergardens.org before you arrive. Cashless — no cash on site. Don't miss Chihuly glass sculptures in the outdoor gardens.</div></div>
+    <div class="tips-row"><div class="tip-label">BRICKS</div><div class="tip-text">Closed Sunday. Today or Saturday only. On the way from Meijer Gardens to hotel — easy stop.</div></div>
+    <div class="tips-row"><div class="tip-label">STELLA'S</div><div class="tip-text">Minors leave by 9pm. Arrive 6:30pm. Bring quarters — games are 25¢ each.</div></div>
+  </div>
+</div>
+
+<!-- ══════ SATURDAY ══════ -->
+<div class="day-panel" id="day-sat">
+
+  <div class="notice info" style="margin:0 0 12px">
+    <div class="notice-icon">🌧️</div>
+    <div><strong>Rain likely this morning, clears by early afternoon</strong>Public Museum first while it's wet, then John Ball Zoo once the skies open up.</div>
+  </div>
+
+  <a class="route-link" href="https://www.google.com/maps/dir/4274+Parkway+Pl+Grandville+MI/272+Pearl+St+NW+Grand+Rapids+MI/1300+Fulton+St+W+Grand+Rapids+MI/58+Ionia+Ave+SW+Grand+Rapids+MI" target="_blank">
+    <span>🗺️</span> Saturday: Hotel → Public Museum → Zoo → Max's
+  </a>
+
+  <!-- Public Museum -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~9:30am</div>
+      <div class="stop-icon ic-activity">🏛️</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Grand Rapids Public Museum</div>
+        <div class="stop-subtitle">Rainy-morning anchor · Downtown</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">Perfect while it's raining. 1928 working Spillman carousel, mastodon fossil found in Kent County 2022, live Lake Sturgeon tank, nostalgic arcade (bring quarters!). 3 floors. Note: Planetarium closed Jun 8–15 for upgrades — reopens after your trip.</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>272 Pearl St NW, Grand Rapids, MI 49504</div>
+        <div class="meta-row"><span class="icon">🕐</span>Mon–Fri 9am–5pm · Sat–Sun 10am–5pm</div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6169291700">(616) 929-1700</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://grpm.org" target="_blank">grpm.org</a></div>
+      </div>
+      <div class="admission">🎟 Adults $14 · Kids 3–17: $5 · Under 3: Free</div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=272+Pearl+St+NW+Grand+Rapids+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6169291700">📞 Call</a>
+        <a class="btn btn-web" href="https://grpm.org" target="_blank">Website</a>
+      </div>
+      <div class="charging nearby">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">0.3 mi Walk</span></div>
+        <div class="charging-text">ChargePoint CCS · 200 Ionia Ave SW · Also 10 Commerce Ave SW</div>
+        <div class="charging-tags"><span class="charging-tag">L2</span><span class="charging-tag">ChargePoint CCS</span></div>
+        <div class="charging-tip">💡 Park on Ionia, plug in, walk to museum</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- John Ball Zoo -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~1pm</div>
+      <div class="stop-icon ic-activity">🦁</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">John Ball Zoo</div>
+        <div class="stop-subtitle">Once rain clears · Open until 6pm Sat</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">Head over once the rain clears — cooler post-rain weather actually makes for a great zoo visit with fewer crowds. 2,000+ animals, camel rides, gem mining, zip line, funicular, petting zoo. Hugo the pygmy hippo + Juniper the snow leopard cub. Plan 2.5–3 hrs. Note: paid parking now in effect.</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>1300 Fulton St W, Grand Rapids, MI 49504</div>
+        <div class="meta-row"><span class="icon">🕐</span>Daily 9am–6pm (summer) · Sat open until 6pm</div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6163364300">(616) 336-4300</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://jbzoo.org" target="_blank">jbzoo.org</a></div>
+      </div>
+      <div class="admission">🎟 Buy tickets online at jbzoo.org</div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=1300+Fulton+St+W+Grand+Rapids+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6163364300">📞 Call</a>
+        <a class="btn btn-book" href="https://jbzoo.org" target="_blank">Tickets</a>
+      </div>
+      <div class="charging nearby">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">In Parking Lot</span></div>
+        <div class="charging-text">ChargePoint CCS · 216 John Ball Park Dr SW</div>
+        <div class="charging-tags"><span class="charging-tag">L2</span><span class="charging-tag">ChargePoint CCS</span></div>
+        <div class="charging-tip">💡 Plug in when you arrive — 2.5 hrs in the zoo = solid charge</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Max's -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~6:30pm</div>
+      <div class="stop-icon ic-food">🌺</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Max's South Seas Hideaway</div>
+        <div class="stop-subtitle">Tiki dinner · Reserve ahead · Opens 2pm Sat</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">Full tiki immersion — 2-floor Polynesian paradise with boat bar upstairs, eel tank, cabana seating. Pupu Platter, sushi, tiki tacos, ribs, poke bowls, lobster roll. Craft cocktails. 4.3–4.5⭐ across 4,600+ reviews. Reservation strongly recommended for Saturday.</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>58 Ionia Ave SW, Grand Rapids, MI 49503</div>
+        <div class="meta-row"><span class="icon">🕐</span>Sat 2–11pm · Mon–Thu 4–10pm · Fri 4–11pm · Sun 2–10pm</div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6165510016">(616) 551-0016</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://maxstiki.com" target="_blank">maxstiki.com</a></div>
+      </div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=58+Ionia+Ave+SW+Grand+Rapids+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6165510016">📞 Call</a>
+        <a class="btn btn-book" href="https://maxstiki.com" target="_blank">Reserve</a>
+      </div>
+      <div class="charging nearby">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">0.1 mi Walk</span></div>
+        <div class="charging-text">ChargePoint CCS · 200 Ionia Ave SW — same street as Max's</div>
+        <div class="charging-tags"><span class="charging-tag">L2</span><span class="charging-tag">ChargePoint CCS</span></div>
+        <div class="charging-tip">💡 Plug in before dinner — 1.5–2 hrs = solid charge</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tips">
+    <div class="tips-row"><div class="tip-label">RAIN PLAN</div><div class="tip-text">Check radar before leaving hotel. Museum opens 10am Sat — go there first while it's wet.</div></div>
+    <div class="tips-row"><div class="tip-label">ZOO</div><div class="tip-text">Post-rain is actually a great time — cooler temps, fewer crowds. Buy tickets at jbzoo.org.</div></div>
+    <div class="tips-row"><div class="tip-label">MAX'S</div><div class="tip-text">Opens 2pm Saturday. Reservation strongly recommended — call (616) 551-0016 or book at maxstiki.com.</div></div>
+  </div>
+</div>
+
+<!-- ══════ SUNDAY ══════ -->
+<div class="day-panel" id="day-sun">
+
+  <a class="route-link" href="https://www.google.com/maps/dir/4274+Parkway+Pl+Grandville+MI/101+Monroe+Center+St+NW+Grand+Rapids+MI/11+Sheldon+Ave+NE+Grand+Rapids+MI/4274+Parkway+Pl+Grandville+MI" target="_blank">
+    <span>🗺️</span> Sunday: Hotel → GRAM → Children's Museum → Home
+  </a>
+
+  <!-- GRAM -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~10am</div>
+      <div class="stop-icon ic-activity">🎨</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">GRAM</div>
+        <div class="stop-subtitle">Grand Rapids Art Museum · Opens 10am Sun</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">World-class collection in a LEED-certified building — Renaissance to Modern, 6,500 works across 125,000 sq ft. 2-min walk from Children's Museum — park once for both. Current exhibit: The Spirit of Independence (runs through Aug 2, 2026).</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>101 Monroe Center St NW, Grand Rapids, MI 49503</div>
+        <div class="meta-row"><span class="icon">🕐</span>Sat 10am–4pm · Sun 10am–4pm · Wed–Fri noon–5pm · Closed Mon–Tue</div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6168311000">(616) 831-1000</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://artmuseumgr.org" target="_blank">artmuseumgr.org</a></div>
+      </div>
+      <div class="admission">🎟 Adults $12 · Seniors/Students $10 · Youth 6–17: $6 · Kids 5 & under: Free</div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=101+Monroe+Center+St+NW+Grand+Rapids+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6168311000">📞 Call</a>
+      </div>
+      <div class="charging nearby">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">0.2 mi Walk</span></div>
+        <div class="charging-text">ChargePoint CCS · 50 Ottawa Ave NW parking garage — covers both museums</div>
+        <div class="charging-tags"><span class="charging-tag">L2</span><span class="charging-tag">ChargePoint CCS</span></div>
+        <div class="charging-tip">💡 Park once here, plug in, walk to GRAM and Children's Museum</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Children's Museum -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~noon</div>
+      <div class="stop-icon ic-activity">👶</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Children's Museum</div>
+        <div class="stop-subtitle">Opens noon Sundays · 2 min walk from GRAM</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">Two floors of hands-on exhibits for ages 2–10: pretend Meijer grocery store, bubble station, working farm, performance stage, dentist office, and new Aim High aviation exhibit (opens May 23, 2026).</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>11 Sheldon Ave NE, Grand Rapids, MI 49503</div>
+        <div class="meta-row"><span class="icon">🕐</span>Tue–Sat 9am–4pm · <strong>Sun noon–4pm</strong> · Closed Monday</div>
+        <div class="meta-row"><span class="icon">📞</span><a href="tel:6162354726">(616) 235-4726</a></div>
+        <div class="meta-row"><span class="icon">🌐</span><a href="https://grcm.org" target="_blank">grcm.org</a></div>
+      </div>
+      <div class="admission">🎟 General admission $12 (ages 1–64) · Seniors $11 · Under 1: Free</div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=11+Sheldon+Ave+NE+Grand+Rapids+MI" target="_blank">🗺 Maps</a>
+        <a class="btn btn-call" href="tel:6162354726">📞 Call</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lunch -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~2pm</div>
+      <div class="stop-icon ic-food">🍽️</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Lunch Before Heading Home</div>
+        <div class="stop-subtitle">HopCat or Matchbox Diner · Both open Sunday</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">HopCat (25 Ionia Ave SW): GR's most beloved craft beer bar — legendary Cosmik fries (beer-battered, black pepper, warm cheese sauce), kids menu, very casual. OR Matchbox Diner: all-day breakfast, mile-high sandwiches, fun neighborhood vibe. Both open from 11am Sunday.</div>
+      <div class="stop-meta">
+        <div class="meta-row"><span class="icon">📍</span>Downtown Grand Rapids</div>
+        <div class="meta-row"><span class="icon">🕐</span>Both open from 11am Sunday</div>
+      </div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/?q=HopCat+25+Ionia+Ave+SW+Grand+Rapids+MI" target="_blank">🗺 HopCat</a>
+        <a class="btn btn-maps" href="https://maps.google.com/?q=Matchbox+Bar+Grand+Rapids+MI" target="_blank">🗺 Matchbox</a>
+      </div>
+      <div class="charging nearby">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">Nearby</span></div>
+        <div class="charging-text">ChargePoint CCS · 10 Commerce Ave SW — charge during lunch, leave at 80%+ for TC</div>
+        <div class="charging-tags"><span class="charging-tag">L2</span><span class="charging-tag">ChargePoint CCS</span></div>
+        <div class="charging-tip">💡 Aim to leave Grand Rapids at 80%+ — comfortable TC drive without a stop</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drive Home -->
+  <div class="stop" onclick="toggleStop(this)">
+    <div class="stop-header">
+      <div class="stop-time">~3:30pm</div>
+      <div class="stop-icon ic-drive">🚗</div>
+      <div class="stop-title-wrap">
+        <div class="stop-title">Drive Home to TC</div>
+        <div class="stop-subtitle">US-131 North · ~2.5 hrs · Sunny 74°F</div>
+      </div>
+      <div class="stop-chevron">▼</div>
+    </div>
+    <div class="stop-body">
+      <div class="stop-desc">Beautiful Sunday drive. If you leave GR at 80%+ you should make TC without stopping. Optional: Tesla Supercharger at Meijer in Cadillac (~80 miles north). Clam Lake Beer Co is 10 min from the charger — great last stop.</div>
+      <div class="stop-actions">
+        <a class="btn btn-maps" href="https://maps.google.com/dir/Grand+Rapids+MI/Traverse+City+MI" target="_blank">🗺 Route to TC</a>
+      </div>
+      <div class="charging nearby">
+        <div class="charging-header"><span>⚡</span><span class="charging-label">Optional · Cadillac</span></div>
+        <div class="charging-text">Tesla Supercharger · 8605 E 34 Rd, Cadillac MI · 8 stalls · 150kW · CCS w/ adapter</div>
+        <div class="charging-tags"><span class="charging-tag">DC Fast 150kW</span><span class="charging-tag">Tesla + CCS adapter</span></div>
+        <div class="charging-tip">💡 Only needed if leaving GR below ~50%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tips">
+    <div class="tips-row"><div class="tip-label">GRAM</div><div class="tip-text">Opens 10am Sunday. Kids 5 & under free. 2 min walk from Children's Museum — do both on one parking stop.</div></div>
+    <div class="tips-row"><div class="tip-label">MUSEUM</div><div class="tip-text">Opens at noon Sundays — use GRAM time in the morning while you wait.</div></div>
+    <div class="tips-row"><div class="tip-label">DRIVE</div><div class="tip-text">Leave by 3:30pm to be home by 6pm comfortably.</div></div>
+  </div>
+</div>
+
+<!-- ══════ EV CHARGING ══════ -->
+<div class="day-panel" id="day-charge">
+  <div class="section-label">Weekend Charging Plan</div>
+  <div class="charge-table">
+    <div class="charge-row hdr"><div class="c-when">When</div><div class="c-where">Where</div><div class="c-spd">Speed</div></div>
+    <div class="charge-row"><div class="c-when">Fri<br>Meijer</div><div class="c-where">ChargePoint 400kW · 2525 28th St SE · Best fast stop after TC drive</div><div class="c-spd" style="color:var(--amber)">DC 400kW</div></div>
+    <div class="charge-row"><div class="c-when">Fri<br>Hotel</div><div class="c-where">SpringHill Suites onsite — overnight top-up</div><div class="c-spd">L2 Onsite</div></div>
+    <div class="charge-row"><div class="c-when">Fri<br>Stella's</div><div class="c-where">ChargePoint · 10 Commerce Ave SW — across from Stella's</div><div class="c-spd">L2 CCS</div></div>
+    <div class="charge-row"><div class="c-when">Sat AM</div><div class="c-where">SpringHill Suites — top off before heading downtown</div><div class="c-spd">L2 Onsite</div></div>
+    <div class="charge-row"><div class="c-when">Sat<br>Museum</div><div class="c-where">ChargePoint · 200 Ionia Ave SW (near Public Museum)</div><div class="c-spd">L2 CCS</div></div>
+    <div class="charge-row"><div class="c-when">Sat<br>Zoo</div><div class="c-where">ChargePoint · 216 John Ball Park Dr SW (zoo lot) — plug in on arrival</div><div class="c-spd">L2 CCS</div></div>
+    <div class="charge-row"><div class="c-when">Sat<br>Dinner</div><div class="c-where">ChargePoint · 200 Ionia Ave SW (0.1 mi from Max's)</div><div class="c-spd">L2 CCS</div></div>
+    <div class="charge-row"><div class="c-when">Sun AM</div><div class="c-where">SpringHill Suites — top off before checkout</div><div class="c-spd">L2 Onsite</div></div>
+    <div class="charge-row"><div class="c-when">Sun<br>Downtown</div><div class="c-where">ChargePoint · 50 Ottawa Ave NW garage — covers GRAM + museum</div><div class="c-spd">L2 CCS</div></div>
+    <div class="charge-row"><div class="c-when">Sun<br>Lunch</div><div class="c-where">ChargePoint · 10 Commerce Ave SW — leave at 80%+</div><div class="c-spd">L2 CCS</div></div>
+    <div class="charge-row"><div class="c-when">Home<br>(opt)</div><div class="c-where">Tesla SC · Cadillac Meijer, 8605 E 34 Rd — only if below ~50%</div><div class="c-spd" style="color:var(--amber)">DC 150kW</div></div>
+  </div>
+
+  <div class="section-label" style="margin-top:20px">Checklist</div>
+  <div class="checklist">
+    <div class="check-item">
+      <div class="check-box" onclick="toggleCheck(this)"></div>
+      <div class="check-main">
+        <div class="check-title">Frederik Meijer Gardens (Today — Friday)</div>
+        <div class="check-detail"><a class="check-link" href="https://meijergardens.org" target="_blank">meijergardens.org</a> · Adults $22 / Kids $11 · Buy online · CASHLESS</div>
+      </div>
+    </div>
+    <div class="check-item">
+      <div class="check-box" onclick="toggleCheck(this)"></div>
+      <div class="check-main">
+        <div class="check-title">John Ball Zoo (Saturday afternoon)</div>
+        <div class="check-detail"><a class="check-link" href="https://jbzoo.org" target="_blank">jbzoo.org</a> · Buy tickets online · (616) 336-4300</div>
+      </div>
+    </div>
+    <div class="check-item">
+      <div class="check-box" onclick="toggleCheck(this)"></div>
+      <div class="check-main">
+        <div class="check-title">Max's South Seas Hideaway (Sat dinner)</div>
+        <div class="check-detail"><a class="check-link" href="https://maxstiki.com" target="_blank">maxstiki.com</a> · (616) 551-0016 · Reservation recommended</div>
+      </div>
+    </div>
+    <div class="check-item">
+      <div class="check-box" onclick="toggleCheck(this)"></div>
+      <div class="check-main">
+        <div class="check-title">Stella's Lounge (Fri dinner)</div>
+        <div class="check-detail">Walk-in · Arrive 6:30pm · Minors leave by 9pm · (616) 742-4444</div>
+      </div>
+    </div>
+    <div class="check-item">
+      <div class="check-box" onclick="toggleCheck(this)"></div>
+      <div class="check-main">
+        <div class="check-title check-warn">⚠️ Bricks & Minifigs — Fri or Sat ONLY</div>
+        <div class="check-detail">Walk-in · (616) 343-8111 · <strong style="color:var(--red)">CLOSED SUNDAY</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+function switchDay(id,btn){
+  document.querySelectorAll('.day-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('day-'+id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toggleStop(el){
+  if(event.target.closest('a,button'))return;
+  el.classList.toggle('open');
+}
+function toggleCheck(el){
+  event.stopPropagation();
+  el.classList.toggle('done');
+}
+</script>
+</body>
+</html>
